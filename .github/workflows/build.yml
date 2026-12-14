@@ -10,6 +10,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
     - uses: actions/checkout@v4
@@ -24,3 +26,30 @@ jobs:
 
     - name: Run Tests
       run: dotnet test tests/EnemySyncRevamped.Tests/EnemySyncRevamped.Tests.csproj --configuration Release
+
+    - name: Package release assets
+      run: |
+        mkdir -p dist
+        cp bin/Release/netstandard2.1/EnemySyncRevamped.dll dist/EnemySyncRevamped.dll
+        (cd bin/Release/netstandard2.1 && zip -r ../../../dist/EnemySyncRevamped.zip EnemySyncRevamped.dll EnemySyncRevamped.pdb)
+
+    - name: Upload Addon Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: EnemySyncRevamped
+        path: dist/
+
+    - name: Create or update GitHub Release
+      if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        TAG="v1.0.3-silksong1.1.33339"
+        if gh release view "$TAG" >/dev/null 2>&1; then
+          gh release upload "$TAG" dist/* --clobber
+        else
+          gh release create "$TAG" dist/* \
+            --title "Enemy Sync Revamped 1.0.3 (Silksong 1.1.33339)" \
+            --notes "Compatibility update for Hollow Knight: Silksong 1.1.33339 (Sea of Sorrow DLC)." \
+            --latest
+        fi

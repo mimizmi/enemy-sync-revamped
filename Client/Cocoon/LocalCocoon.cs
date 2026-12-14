@@ -43,25 +43,28 @@ internal static class LocalCocoon {
     /// dice and the like): then the game decides, and the health hook still catches a lethal hit.
     /// </summary>
     private static int GameDamage(HeroController hero, GameObject? source, HazardType hazard, int damage, DamagePropertyFlags flags) {
+        if ((flags & DamagePropertyFlags.Self) != 0 && InteractManager.BlockingInteractable != null) return 0;
         if (damage <= 0) return 0;
         bool flame = (flags & DamagePropertyFlags.Flame) != 0;
-        switch (hazard) {
-            case HazardType.SPIKES:
-            case HazardType.ACID:
-            case HazardType.COAL:
-            case HazardType.COAL_SPIKES:
-            case HazardType.ZAP:
-                damage = 1;
-                break;
-            case HazardType.LAVA:
-            case HazardType.STEAM:
-                damage = 2;
-                break;
-            case HazardType.RESPAWN_PIT:
-                return 0;
-            default:
-                if (flame || (flags & DamagePropertyFlags.Void) != 0) damage = 2;
-                break;
+        if ((flags & DamagePropertyFlags.HazardDamageOverride) == 0) {
+            switch (hazard) {
+                case HazardType.SPIKES:
+                case HazardType.ACID:
+                case HazardType.COAL:
+                case HazardType.COAL_SPIKES:
+                case HazardType.ZAP:
+                    damage = 1;
+                    break;
+                case HazardType.LAVA:
+                case HazardType.STEAM:
+                    damage = 2;
+                    break;
+                case HazardType.RESPAWN_PIT:
+                    return 0;
+                default:
+                    if (flame || (flags & DamagePropertyFlags.Void) != 0) damage = 2;
+                    break;
+            }
         }
         if (BossSceneController.IsBossScene && BossSceneController.Instance != null) {
             int level = BossSceneController.Instance.BossLevel;
@@ -86,7 +89,10 @@ internal static class LocalCocoon {
         var wire = GlobalSettings.Gameplay.BarbedWireTool;
         if (wire != null && wire.IsEquipped) damage = Mathf.FloorToInt(damage * GlobalSettings.Gameplay.BarbedWireDamageTakenMultiplier);
         if ((hazard == HazardType.SPIKES || hazard == HazardType.COAL_SPIKES) && state.downTravelling) return 0;
+        if (hero.blockDamage) return 0;
         if ((hazard == HazardType.LAVA || flame) && damage > 1 && hero.IsLavaBellActive()) damage /= 2;
+        if (damage > 0 && hero.IsDeepPearlActive()) damage--;
+        if (damage <= 0) return 0;
         if (hero.takeNoDamage || ToolItemManager.ActiveState == ToolsActiveStates.Cutscene) return 0;
         var game = GameManager.instance;
         if (game != null && game.sm != null && game.sm.HeroKeepHealth) return 0;
@@ -283,13 +289,20 @@ internal static class LocalCocoon {
             var hero = Hc;
             if (hero == null) return;
             // HeroController.Die is private in the game: call it through reflection.
-            var die = AccessTools.Method(typeof(HeroController), "Die", new[] { typeof(bool), typeof(bool) });
-            if (die?.Invoke(hero, new object[] { false, false }) is IEnumerator routine) {
-                hero.playerData.health = 0;
-                hero.StartCoroutine(routine);
-            } else {
-                throw new InvalidOperationException("the hero's death routine was not found");
+            // Silksong 1.1.33339 changed the second parameter from bool to HeroController.DeathTypes.
+            var die = AccessTools.Method(typeof(HeroController), "Die");
+            if (die != null) {
+                var parameters = die.GetParameters();
+                object secondArg = parameters.Length >= 2 && parameters[1].ParameterType.IsEnum
+                    ? Enum.ToObject(parameters[1].ParameterType, 0)
+                    : false;
+                if (die.Invoke(hero, new object[] { false, secondArg }) is IEnumerator routine) {
+                    hero.playerData.health = 0;
+                    hero.StartCoroutine(routine);
+                    return;
+                }
             }
+            throw new InvalidOperationException("the hero's death routine was not found");
         }
 
         public void ReleaseGrab() => HeroWound.ForceRelease();

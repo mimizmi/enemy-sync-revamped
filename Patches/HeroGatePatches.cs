@@ -148,6 +148,15 @@ internal static class Gate_DamageHeroDirectlyV2 {
     }
 }
 
+[HarmonyPatch(typeof(HutongGames.PlayMaker.Actions.DamageHeroDirectlyV3), nameof(HutongGames.PlayMaker.Actions.DamageHeroDirectlyV3.OnEnter))]
+internal static class Gate_DamageHeroDirectlyV3 {
+    private static bool Prefix(HutongGames.PlayMaker.Actions.DamageHeroDirectlyV3 __instance) {
+        if (!HeroGate.BlocksNow()) return true;
+        __instance.Finish();
+        return false;
+    }
+}
+
 /// <summary>
 /// Enemy roars reach the hero as events sent to its FSMs (by the roar emitter actions), not
 /// through StartRoarLock. A copy's roar aimed at another player does not stun the local hero.
