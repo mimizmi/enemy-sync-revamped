@@ -45,4 +45,19 @@ public class StallDetectorTests {
         }
         Assert.True(_pace.Stalled);
     }
+
+    [Fact]
+    public void ResetAfterRestart_DoesNotImmediatelyRefireOnBriefFreezes() {
+        Play(6.5f, 0);
+        Assert.True(_pace.Stalled);
+        Assert.True(_pace.SlowSeconds >= 6f);
+
+        _pace.Reset();
+        Assert.False(_pace.Stalled);
+        Assert.Equal(0f, _pace.SlowSeconds);
+
+        Play(0.35f, 0); // a brief hitstop right after recovery
+        Assert.False(_pace.Stalled);
+        Assert.True(_pace.SlowSeconds < 1f);
+    }
 }

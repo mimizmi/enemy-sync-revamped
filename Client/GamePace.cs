@@ -7,7 +7,7 @@ namespace EnemySyncRevamped.Client;
 /// <summary>Watches for this game freezing in the middle of play, and gets it going again if time was left stopped.</summary>
 internal static class GamePace {
     private const float StuckSeconds = 6f;
-    private const float Stopped = 0.05f;
+    private const float StuckScale = StallDetector.MinNormalRatio;
 
     private static readonly StallDetector Detector = new();
 
@@ -15,8 +15,8 @@ internal static class GamePace {
     public static bool Stalled => Detector.Stalled;
 
     public static void Update() {
-        var gm = GameManager.instance;
-        if (gm == null || gm.isPaused || gm.GameState != GameState.PLAYING || !Net.IsConnected) {
+        var gm = GameManager.SilentInstance;
+        if (gm == null || gm.isPaused || IsInventoryOpen() || gm.GameState != GameState.PLAYING || !Net.IsConnected) {
             Detector.Reset();
             return;
         }
@@ -24,24 +24,40 @@ internal static class GamePace {
         if (Detector.SlowSeconds >= StuckSeconds) RestartTime(gm);
     }
 
+    private static bool IsInventoryOpen() => PlayerData.instance is { isInventoryOpen: true };
+
     /// <summary>The game stops time for a moment on big hits. This long means that such a moment never ended.</summary>
     private static void RestartTime(GameManager gm) {
         bool stuck = false;
+        int releasedControls = 0;
+        float minControl = 1f;
         foreach (var control in TimeManager._timeControlInstances.ToArray()) {
-            if (control.TimeScale > Stopped) continue;
+            if (control.TimeScale >= StuckScale) continue;
+            if (control.TimeScale < minControl) minControl = control.TimeScale;
             control.Release();
+            releasedControls++;
             stuck = true;
         }
-        if (TimeManager.CameraShakeTimeScale <= Stopped) {
+        float shakeBefore = TimeManager.CameraShakeTimeScale;
+        int freezesBefore = CameraShakeManager._freezesRunning;
+        if (shakeBefore < StuckScale) {
+            CameraShakeManager._freezesRunning = 0;
             TimeManager.CameraShakeTimeScale = 1f;
             stuck = true;
         }
-        if (TimeManager.TimeScale <= Stopped) {
+        float scaleBefore = TimeManager.TimeScale;
+        if (scaleBefore < StuckScale) {
             TimeManager.TimeScale = 1f;
             stuck = true;
         }
         if (!stuck) return;
-        gm.timeSlowedCount = 0;
-        Log.Warn("The game's time was stuck; started it again");
+        int slowedBefore = gm.timeSlowedCount;
+        gm.timeSlowedCount = TimeManager.TimeControlCount;
+        Detector.Reset();
+        Log.Warn(
+            $"The game's time was stuck; started it again " +
+            $"(controls={releasedControls}, minControl={minControl:0.###}, shake={shakeBefore:0.###}, " +
+            $"freezes={freezesBefore}, timeScale={scaleBefore:0.###}, timeSlowed={slowedBefore}, " +
+            $"dt={Time.deltaTime:0.###}/{Time.unscaledDeltaTime:0.###}, scene={gm.sceneName})");
     }
 }

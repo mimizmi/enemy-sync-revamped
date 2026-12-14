@@ -94,7 +94,7 @@ internal static class LocalCocoon {
         if (damage > 0 && hero.IsDeepPearlActive()) damage--;
         if (damage <= 0) return 0;
         if (hero.takeNoDamage || ToolItemManager.ActiveState == ToolsActiveStates.Cutscene) return 0;
-        var game = GameManager.instance;
+        var game = GameManager.SilentInstance;
         if (game != null && game.sm != null && game.sm.HeroKeepHealth) return 0;
         return damage;
     }

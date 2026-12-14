@@ -42,7 +42,7 @@ internal static class HandTools {
     /// <summary>The untouched original of Hornet's tool effects, the same in every player's game.</summary>
     public static GameObject? Original {
         get {
-            var game = GameManager.instance;
+            var game = GameManager.SilentInstance;
             if (game == null || !game.heroPrefabHandle.IsValid() || !game.heroPrefabHandle.IsDone) return null;
             var hornet = game.heroPrefabHandle.Result;
             var effects = hornet != null ? hornet.transform.Find(EffectsName) : null;

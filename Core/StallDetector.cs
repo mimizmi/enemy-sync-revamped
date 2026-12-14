@@ -7,6 +7,9 @@ public sealed class StallDetector {
     /// <summary>Longer than the game's own freezes and slow motion (hits, boss deaths).</summary>
     public const float StallSeconds = 2.5f;
 
+    /// <summary>Game time per real second below this counts as stalled.</summary>
+    public const float MinNormalRatio = 0.4f;
+
     /// <summary>Running normally for this long ends a stall.</summary>
     private const float RecoverSeconds = 0.25f;
 
@@ -20,7 +23,7 @@ public sealed class StallDetector {
     /// <param name="real">Real seconds since the last frame.</param>
     /// <param name="game">Seconds the game moved on in that time.</param>
     public void Tick(float real, float game) {
-        bool moving = game >= real * 0.4f;
+        bool moving = game >= real * MinNormalRatio;
         real = Math.Min(real, 0.5f); // one long frame is loading, not a stall
         if (moving) {
             _normal += real;

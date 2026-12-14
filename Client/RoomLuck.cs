@@ -65,7 +65,7 @@ internal static class RoomLuck {
     /// </summary>
     public static Swap? BeginScenePick(object picker, Transform? place) {
         try {
-            var game = GameManager.instance;
+            var game = GameManager.SilentInstance;
             if (!EnemySync.Active || game == null || place == null) return null;
             var at = place.position;
             string where = EnemyRegistry.BuildKey(string.Empty, place, null, null)
@@ -83,7 +83,7 @@ internal static class RoomLuck {
 
     public static void EndScenePick(Swap? swap) {
         if (swap == null) return;
-        var game = GameManager.instance;
+        var game = GameManager.SilentInstance;
         if (game != null) game.SceneSeededRandom = swap.Original;
     }
 
@@ -153,7 +153,7 @@ internal sealed class SkullTyrant : IVisitor {
 
     public bool InHisRoom {
         get {
-            var game = GameManager.instance;
+            var game = GameManager.SilentInstance;
             if (game == null) return false;
             string room = game.IsInSceneTransition && !string.IsNullOrEmpty(game.nextSceneName) ? game.nextSceneName : game.GetSceneNameString();
             return string.Equals(room, Room, StringComparison.OrdinalIgnoreCase);

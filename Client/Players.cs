@@ -25,7 +25,7 @@ internal static class Players {
 
     public static HeroController? Hero {
         get {
-            var hero = HeroController.instance;
+            var hero = HeroController.SilentInstance;
             return hero != null ? hero : null;
         }
     }
@@ -34,8 +34,9 @@ internal static class Players {
 
     public static bool IsPaused {
         get {
-            var gm = GameManager.instance;
-            return gm != null && gm.isPaused;
+            var gm = GameManager.SilentInstance;
+            if (gm != null && gm.isPaused) return true;
+            return PlayerData.instance is { isInventoryOpen: true };
         }
     }
 
