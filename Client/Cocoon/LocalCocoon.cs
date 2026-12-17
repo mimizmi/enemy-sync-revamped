@@ -92,6 +92,8 @@ internal static class LocalCocoon {
         if (hero.blockDamage) return 0;
         if ((hazard == HazardType.LAVA || flame) && damage > 1 && hero.IsLavaBellActive()) damage /= 2;
         if (damage > 0 && hero.IsDeepPearlActive()) damage--;
+        // Optional Abyss Crest (VoidCrest) normal form caps incoming health loss to 1 in PlayerData.TakeHealth.
+        if (damage > 1 && hero.playerData != null && hero.playerData.CurrentCrestID == "VoidCrest") damage = 1;
         if (damage <= 0) return 0;
         if (hero.takeNoDamage || ToolItemManager.ActiveState == ToolsActiveStates.Cutscene) return 0;
         var game = GameManager.SilentInstance;
